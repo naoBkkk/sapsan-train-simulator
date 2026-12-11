@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Wskakuj na dach Sapsana i sprawdź, jak zmienia się wiatr przy prędkości do 250 km/h.">
+  <title>Symulator Sapsana — pełna prędkość</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #07111f;
+      color: #f4f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #9aa9bd;
+      --line: rgba(174, 195, 220, .14);
+      --red: #ff526d;
+      --blue: #101f35;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(ellipse at 50% -20%, #19385a 0, #0b1728 42%, #07111f 78%);
+    }
+    .page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 38px 0 30px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 27px; }
+    .brand { display: flex; align-items: center; gap: 12px; color: #fff; font-size: .78rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: linear-gradient(145deg, #ff6379, #cd2545); box-shadow: 0 7px 24px #e9456044; font-size: 19px; }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+    .status::before { width: 7px; height: 7px; border-radius: 50%; background: #5de0a0; box-shadow: 0 0 12px #5de0a0; content: ""; }
+    .intro { margin-bottom: 20px; }
+    .eyebrow { margin: 0 0 8px; color: var(--red); font-size: .72rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.02; letter-spacing: -.055em; }
+    .subtitle { margin: 12px 0 0; color: var(--muted); font-size: .98rem; line-height: 1.6; }
+    .scene-shell { position: relative; overflow: hidden; border: 1px solid rgba(186, 210, 236, .2); border-radius: 20px; background: #87ceeb; box-shadow: 0 22px 70px #0008; }
+    .scene-topline { position: absolute; z-index: 1; top: 16px; left: 18px; display: flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #ffffff4a; border-radius: 99px; background: #07111f99; color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; backdrop-filter: blur(8px); }
+    .scene-topline::before { width: 6px; height: 6px; border-radius: 50%; background: var(--red); content: ""; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 15 / 7; }
+    .controls { margin-top: 16px; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(140deg, #12223a, #0d192b); box-shadow: 0 18px 50px #0003; }
+    .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+    .readout { min-width: 0; padding: 15px 17px; border: 1px solid var(--line); border-radius: 14px; background: #09152580; }
+    .readout-label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .69rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .readout-value { display: flex; align-items: baseline; gap: 8px; font-size: clamp(1.05rem, 3vw, 1.35rem); font-weight: 700; }
+    .speed { color: var(--red); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(2rem, 6vw, 2.8rem); font-variant-numeric: tabular-nums; line-height: 1; }
+    .unit { color: #c4cfdd; font-size: .82rem; font-weight: 600; }
+    .speed-control { margin-bottom: 22px; }
+    .range-label { display: flex; justify-content: space-between; margin-bottom: 10px; color: #d7e0eb; font-size: .8rem; font-weight: 650; }
+    input[type="range"] { display: block; width: 100%; height: 7px; margin: 0; border-radius: 20px; outline: none; background: linear-gradient(90deg, var(--red) 0%, var(--red) var(--progress, 0%), #314158 var(--progress, 0%), #314158 100%); appearance: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: var(--red); box-shadow: 0 2px 12px #ff526d99; appearance: none; }
+    input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 3px solid #fff; border-radius: 50%; background: var(--red); box-shadow: 0 2px 12px #ff526d99; }
+    input[type="range"]:focus-visible { outline: 2px solid #fff; outline-offset: 7px; }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    button { min-height: 46px; padding: 10px 12px; border: 1px solid #2c405b; border-radius: 11px; background: #142743; color: #eef4fc; font: inherit; font-size: .79rem; font-weight: 750; cursor: pointer; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+    button:hover { transform: translateY(-1px); border-color: #ff526d88; background: #253854; }
+    button:focus-visible { outline: 2px solid #ff8194; outline-offset: 3px; }
+    button[aria-pressed="true"] { border-color: #ff526d99; background: #e9456030; color: #ff9aa9; }
+    .hint { margin: 17px 0 0; color: var(--muted); font-size: .76rem; text-align: center; }
+    .hint kbd { padding: 3px 6px; border: 1px solid #40516a; border-radius: 5px; background: #182942; color: #e3ebf5; font: inherit; font-size: .72rem; }
+    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; color: #718198; font-size: .7rem; }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 24px, 560px); padding-top: 22px; }
+      header { margin-bottom: 22px; }
+      .scene-shell { border-radius: 14px; }
+      canvas { aspect-ratio: 1.5 / 1; }
+      .presets { grid-template-columns: repeat(2, 1fr); }
+      footer { flex-direction: column; text-align: center; }
+    }
+    @media (max-width: 380px) { .page { width: calc(100% - 16px); } .controls { padding: 14px; } .readout { padding: 12px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span> Sapsan Express</div>
+      <div class="status">Symulator online</div>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Prędkość bez limitu</p>
+      <h1 id="page-title">Złap wiatr w swoje ręce.</h1>
+      <p class="subtitle">Wskakuj na dach Sapsana i rozpędź się do 250 km/h. Tylko mocno się trzymaj.</p>
+    </section>
+    <section class="scene-shell" aria-label="Animowana scena pociągu Sapsan">
+      <div class="scene-topline" aria-hidden="true">Widok z trasy</div>
+      <canvas id="scene" width="900" height="420" aria-label="Pociąg jedzie przez zielony krajobraz, a postać trzyma się jego dachu."></canvas>
+    </section>
+    <section class="controls" aria-label="Sterowanie pociągiem">
+      <div class="readouts" aria-live="polite">
+        <div class="readout"><span class="readout-label">Prędkość pociągu</span><div class="readout-value"><span id="speedVal" class="speed">0</span><span class="unit">km/h</span></div></div>
+        <div class="readout"><span class="readout-label">Warunki na dachu</span><div class="readout-value"><span id="windDesc">Spokój</span></div></div>
+      </div>
+      <div class="speed-control">
+        <label class="range-label" for="speedSlider"><span>Ustaw prędkość</span><span>0–250 km/h</span></label>
+        <input type="range" id="speedSlider" min="0" max="250" value="0" aria-label="Ustaw prędkość pociągu">
+      </div>
+      <div class="presets" role="group" aria-label="Gotowe prędkości">
+        <button type="button" data-speed="0" aria-pressed="true">Stop <span aria-hidden="true">·</span> 0</button>
+        <button type="button" data-speed="60" aria-pressed="false">Miasto <span aria-hidden="true">·</span> 60</button>
+        <button type="button" data-speed="160" aria-pressed="false">Szybka kolej <span aria-hidden="true">·</span> 160</button>
+        <button type="button" data-speed="250" aria-pressed="false">MAX SAPSAN <span aria-hidden="true">·</span> 250</button>
+      </div>
+      <p class="hint">Użyj suwaka, wybierz tryb albo steruj strzałkami <kbd>↑</kbd> <kbd>↓</kbd></p>
+    </section>
+    <footer><span>Symulator Sapsana</span><span>Wybierz prędkość. Złap szalik.</span></footer>
+  </main>
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+    const windDesc = document.getElementById('windDesc');
+    const presetButtons = [...document.querySelectorAll('[data-speed]')];
+
+    let speed = 0;
+    let targetSpeed = 0;
+    let bgOffset = 0;
+    let poleOffset = 0;
+    let time = 0;
+
+    const clouds = Array.from({ length: 6 }, (_, i) => ({
+      x: i * 180,
+      y: 30 + Math.random() * 80,
+      scale: 0.6 + Math.random() * 0.6
+    }));
+    const trees = Array.from({ length: 12 }, (_, i) => ({ x: i * 90, scale: 0.7 + Math.random() * 0.5 }));
+
+    function setSpeed(value) {
+      targetSpeed = Math.max(0, Math.min(250, Number(value)));
+      slider.value = String(targetSpeed);
+      slider.style.setProperty('--progress', `${(targetSpeed / 250) * 100}%`);
+      presetButtons.forEach(button => {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === targetSpeed));
+      });
+    }
+
+    slider.addEventListener('input', event => setSpeed(event.target.value));
+    presetButtons.forEach(button => button.addEventListener('click', () => setSpeed(button.dataset.speed)));
+    window.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement) return;
+      if (event.key === 'ArrowUp') { event.preventDefault(); setSpeed(targetSpeed + 10); }
+      if (event.key === 'ArrowDown') { event.preventDefault(); setSpeed(targetSpeed - 10); }
+    });
+
+    function updateWindText(value) {
+      if (value === 0) windDesc.textContent = 'Spokój';
+      else if (value < 50) windDesc.textContent = 'Lekki wietrzyk';
+      else if (value < 120) windDesc.textContent = 'Silny wiatr';
+      else if (value < 200) windDesc.textContent = 'Wichura';
+      else windDesc.textContent = 'Huragan kategorii 5';
+    }
+
+    function drawCloud(x, y, scale) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.beginPath();
+      ctx.arc(x, y, 20 * scale, 0, Math.PI * 2);
+      ctx.arc(x + 15 * scale, y - 10 * scale, 25 * scale, 0, Math.PI * 2);
+      ctx.arc(x + 35 * scale, y, 20 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawTree(x, scale) {
+      ctx.save();
+      ctx.translate(x, 315);
+      ctx.fillStyle = '#5c4033';
+      ctx.fillRect(-5 * scale, -30 * scale, 10 * scale, 30 * scale);
+      ctx.fillStyle = '#2e6f40';
+      ctx.beginPath();
+      ctx.ellipse(0, -45 * scale, (25 + speed * 0.4) * scale, 30 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSapsan(shakeY) {
+      ctx.save();
+      ctx.translate(120, 210 + shakeY);
+      ctx.fillStyle = '#222';
+      ctx.fillRect(30, 95, 580, 15);
+      for (let i = 0; i < 6; i++) {
+        const wx = 70 + i * 95;
+        ctx.beginPath();
+        ctx.arc(wx, 108, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#444';
+        ctx.fill();
+        ctx.strokeStyle = '#999';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(wx, 108);
+        ctx.lineTo(wx + Math.cos(bgOffset * 0.2) * 10, 108 + Math.sin(bgOffset * 0.2) * 10);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#f4f4f6';
+      ctx.beginPath();
+      ctx.moveTo(0, 95);
+      ctx.lineTo(620, 95);
+      ctx.arc(620, 50, 45, Math.PI / 2, 0, true);
+      ctx.quadraticCurveTo(685, 95, 700, 95);
+      ctx.lineTo(620, 95);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(10, 95);
+      ctx.lineTo(10, 20);
+      ctx.quadraticCurveTo(10, 5, 30, 5);
+      ctx.lineTo(540, 5);
+      ctx.quadraticCurveTo(620, 5, 695, 85);
+      ctx.quadraticCurveTo(705, 95, 690, 95);
+      ctx.closePath();
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.strokeStyle = '#ccc';
+      ctx.stroke();
+      ctx.fillStyle = '#d90429';
+      ctx.fillRect(10, 68, 665, 10);
+      ctx.fillStyle = '#1d3557';
+      ctx.fillRect(10, 78, 678, 6);
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.moveTo(575, 16);
+      ctx.quadraticCurveTo(625, 22, 665, 62);
+      ctx.lineTo(575, 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#2b2d42';
+      for (let i = 0; i < 9; i++) {
+        ctx.beginPath();
+        ctx.roundRect(40 + i * 55, 25, 40, 28, 5);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#555';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(120, 5);
+      ctx.lineTo(100, -25);
+      ctx.lineTo(140, -45);
+      ctx.moveTo(125, -45);
+      ctx.lineTo(155, -45);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStickman(shakeY) {
+      ctx.save();
+      ctx.translate(420, 215 + shakeY);
+      const ratio = speed / 250;
+      const leanAngle = -ratio * 1.35;
+      const flutter = Math.sin(time * (0.2 + ratio * 0.8)) * (ratio * 8);
+      const neckX = Math.sin(leanAngle) * 35;
+      const neckY = -Math.cos(leanAngle) * 35;
+      ctx.strokeStyle = '#e94560';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(neckX, neckY);
+      ctx.quadraticCurveTo(neckX - 20 - ratio * 50, neckY + flutter, neckX - 40 - ratio * 110, neckY - flutter * 1.5);
+      ctx.stroke();
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(10, 15);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-15 - ratio * 25, 15 - ratio * 25 + flutter * 0.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(neckX, neckY);
+      ctx.stroke();
+      const headX = Math.sin(leanAngle) * 47;
+      const headY = -Math.cos(leanAngle) * 47;
+      ctx.fillStyle = '#ffcc99';
+      ctx.beginPath();
+      ctx.arc(headX, headY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (speed > 20) {
+        ctx.strokeStyle = '#4a2c0f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(headX - 4, headY - 6);
+        ctx.lineTo(headX - 15 - ratio * 25, headY - 8 + flutter);
+        ctx.moveTo(headX - 2, headY - 8);
+        ctx.lineTo(headX - 12 - ratio * 20, headY - 12 - flutter);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(neckX, neckY + 5);
+      if (speed < 90) {
+        ctx.lineTo(neckX + 15, neckY + 15 + flutter);
+        ctx.moveTo(neckX, neckY + 5);
+        ctx.lineTo(neckX - 15, neckY + 10 - flutter);
+      } else {
+        ctx.lineTo(25, 15);
+        ctx.moveTo(neckX, neckY + 5);
+        ctx.lineTo(15, 15);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawWindLines() {
+      if (speed < 40) return;
+      const ratio = speed / 250;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.6})`;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < Math.floor(ratio * 18); i++) {
+        const wx = ((time * speed * 0.8 + i * 197) % (canvas.width + 200)) - 100;
+        const wy = (i * 53) % 310;
+        const len = 30 + ratio * 150;
+        ctx.beginPath();
+        ctx.moveTo(canvas.width - wx, wy);
+        ctx.lineTo(canvas.width - wx + len, wy);
+        ctx.stroke();
+      }
+    }
+
+    function animate() {
+      time++;
+      speed += (targetSpeed - speed) * 0.05;
+      if (Math.abs(targetSpeed - speed) < 0.2) speed = targetSpeed;
+      const displaySpeed = Math.round(speed);
+      speedVal.textContent = String(displaySpeed);
+      updateWindText(displaySpeed);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const pxPerFrame = speed * 0.28;
+      bgOffset += pxPerFrame;
+      clouds.forEach(cloud => {
+        cloud.x -= pxPerFrame * 0.08;
+        if (cloud.x < -100) cloud.x = canvas.width + 100;
+        drawCloud(cloud.x, cloud.y, cloud.scale);
+      });
+      trees.forEach(tree => {
+        tree.x -= pxPerFrame * 0.6;
+        if (tree.x < -100) tree.x = canvas.width + 100;
+        drawTree(tree.x, tree.scale);
+      });
+      poleOffset = (poleOffset + pxPerFrame * 1.6) % 450;
+      for (let x = canvas.width - poleOffset; x > -50; x -= 450) {
+        ctx.fillStyle = '#555';
+        ctx.fillRect(x, 120, 8, 205);
+        ctx.fillRect(x - 15, 150, 30, 5);
+      }
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 165);
+      ctx.lineTo(canvas.width, 165);
+      ctx.stroke();
+      ctx.fillStyle = '#3d3d3d';
+      ctx.fillRect(0, 318, canvas.width, 12);
+      const tieShift = bgOffset % 30;
+      ctx.fillStyle = '#222';
+      for (let x = -tieShift; x < canvas.width; x += 30) ctx.fillRect(x, 322, 16, 8);
+      const shakeY = speed > 20 ? (Math.random() - 0.5) * (speed / 70) : 0;
+      drawSapsan(shakeY);
+      drawStickman(shakeY);
+      drawWindLines();
+      requestAnimationFrame(animate);
+    }
+
+    setSpeed(0);
+    animate();
+  </script>
+</body>
+</html>
